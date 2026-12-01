@@ -21,6 +21,7 @@ public static class ApiEndpoints
         MapWO(app);
         MapUser(app);
         MapBrigades(app);
+        MapMatherials(app);
     }
 
 
@@ -851,7 +852,30 @@ public static class ApiEndpoints
         
     }
 
+    static void MapMatherials(WebApplication app)
+    {
+        var g = app.MapGroup("/matherial").WithTags("Matherial").RequireAuthorization();
+
+        g.MapGet("/work-order/{id:Int}", async (int id, JwtService jwt, HttpContext ctx, AppDbContext db) =>
+        {
+            var m = await db.MaterialsWorkOrders
+                .Include(x => x.Material)
+                .Where(x => x.WorkOrderId == id)
+                .Select(x => new MaterialRequest(
+                    x.MaterialId,
+                    x.Material.Name,
+                    x.Quantity,
+                    x.Material.Cost
+                )  
+                ).ToListAsync();
+
+            return Api.Ok(m);
+        });
+    }
+
 }
+
+public record MaterialRequest(int MaterialId, string Name, decimal quantity, decimal Cost);
     
 
 
