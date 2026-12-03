@@ -871,11 +871,33 @@ public static class ApiEndpoints
 
             return Api.Ok(m);
         });
+
+
+        g.MapGet("/", async (JwtService jwt, HttpContext ctx, AppDbContext db) =>
+        {
+            var m = await db.Materials
+                .Select(x => new Materials(
+                    x.Id,
+                    x.Name,
+                    x.UnitName,
+                    x.QuantityInStock,
+                    x.MinQuantity,
+                    x.Cost,
+                    x.ShelfInStock,
+                    x.CellInStock
+                )  
+                ).ToListAsync();
+
+            return Api.Ok(m);
+        });
     }
 
 }
 
 public record MaterialRequest(int MaterialId, string Name, decimal quantity, decimal Cost);
+
+public record Materials(int Id, string Name, string UnitName, decimal QuantityInStock,
+ decimal MinQuantity, decimal Cost, string ShelfInStock, string CellInStock);
     
 
 
