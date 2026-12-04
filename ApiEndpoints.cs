@@ -754,9 +754,9 @@ public static class ApiEndpoints
 
             if (order!.Brigade != null) return Api.Conflict("На эту заявку бригада уже назначена");
 
-            var brigWork = await db.BrigadeShedules.AnyAsync(x => (x.StartDate > DateOnly.FromDateTime(order.DateStart!.Value) 
-            && x.EndDate < DateOnly.FromDateTime(order.DateEnd!.Value)) || (x.StartDate < DateOnly.FromDateTime(order.DateStart!.Value)
-            && x.EndDate > DateOnly.FromDateTime(order.DateEnd!.Value)));
+            var brigWork = await db.BrigadeShedules.AnyAsync(x => (x.StartDate > DateOnly.FromDateTime(order.PlanDateStart!.Value) 
+            && x.EndDate < DateOnly.FromDateTime(order.PlanDateEnd!.Value)) || (x.StartDate < DateOnly.FromDateTime(order.PlanDateStart!.Value)
+            && x.EndDate > DateOnly.FromDateTime(order.PlanDateEnd!.Value)));
 
             if (brigWork) return Api.Conflict("У бригады есть пересекающиеся заявки");
 
@@ -847,6 +847,27 @@ public static class ApiEndpoints
 
             return Api.Ok(brigades);
 
+        });
+
+        g.MapGet("/roster", async (AppDbContext db, JwtService jwt, HttpContext ctx) =>
+        {
+            // надо проверять чтобы бригада была нужного цеха
+            var uid = jwt.GetUserId(ctx.User);
+
+            var workshop = await db.Workshops.FirstOrDefaultAsync(x => x.MasterId == uid);
+
+            var brigades = await db.Brigades
+                .Where(
+                    x => x.Workshops.Any(w => w.Id == workshop.Id)
+                ).Select(x => new
+                {
+                    x.Id,
+                    x.Title,
+                    
+                }).ToListAsync();
+
+
+            return Api.Ok(brigades);
         });
             
         
